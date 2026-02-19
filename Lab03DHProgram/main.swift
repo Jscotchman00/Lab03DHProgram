@@ -49,36 +49,42 @@ func main(){
     print("G (Generator): \(G)")
     print("P (Prime): \(P)")
 
-    print("\nStep 1: Public Key Exchange")
     //Caluclate Keys
     alice.calculatePrivateKey()
     bob.calculatePrivateKey()
     alice.calculatePublicKey()
     bob.calculatePublicKey()
-    print("Alice Private (a): \(alice.privateKey ?? BigUInt(0))")
-    print("Bob Private (b): \(bob.privateKey ?? BigUInt(0))")
-
+    print("\n\n\nAlice Private (a): \(alice.privateKey ?? BigUInt(0))")
     let alicePub = alice.getPublicHex()
     print("Alice Public (A = G^a mod P): \(alicePub ?? "0")")
     let keyForBob = net.send(sender: "Alice", recipient: "Bob", payload: alicePub!)
 
     let bobPub = bob.getPublicHex()
+    print("Bob Private (b): \(bob.privateKey ?? BigUInt(0))")
     print("Bob Public (B = G^b mod P): \(bobPub ?? "0")")
+    
     let keyForAlice = net.send(sender: "Bob", recipient: "Alice", payload: bobPub!)
+    
+    print("\nStep 1: Public Key Exchange")
+    
+    print("Bob received Key: \(keyForBob) ")
+    print("Alice received Key: \(keyForAlice) ")
 
     print("\nStep 2: Establishing Sessions")
     alice.establishSession(partnerKey: keyForAlice)
     bob.establishSession(partnerKey: keyForBob)
-    print("[Status]: Shared Secret computed: S = B^a mod P = A^b mod P")
     
-    print("Shared Key Match Status: \(bob.sessionPRNG?.seedInt == alice.sessionPRNG?.seedInt) \nKey Exchange: SUCCESS ")
+    print("[Status]: Shared Secret computed: S = B^a mod P = A^b mod P")
+    print("Alice Calculated Shared Key \(alice.sessionPRNG?.seedInt ?? 0)")
+    print("Bob Calculated Shared Key \(bob.sessionPRNG?.seedInt ?? 0)")
+    print("Shared Key Match Status: \(bob.sessionPRNG?.seedInt == alice.sessionPRNG?.seedInt)")
 
     print("\nStep 3: Secure Message Transmission")
-    let message = Data("Meet me at 3 oclock outside the gasStation".utf8) //UTF and Data convert string into bytes
+    let message = Data("Use Utkarsh for the test".utf8) //UTF and Data convert string into bytes
     print("Alice is sending \(String(data: message, encoding: .utf8)!)")
     print("PRNG Generator Setup: \(alice.sessionPRNG?.byteState ?? [])")
     let encryptedMsg = streamCipher(plainText: message, prng: alice.sessionPRNG!)
-    print("Encrypted Hex: \(encryptedMsg)")
+    print("Encrypted Hex: \(encryptedMsg.map { String(format: "%02hhx", $0) }.joined())") //AI used
     print("PRNG Generator Setup: \(bob.sessionPRNG?.byteState ?? [])")
     let deliveredData = net.send(sender: "Alice", recipient: "Bob", payload: encryptedMsg)
     let finalMessage = streamCipher(plainText: deliveredData, prng: bob.sessionPRNG!)
@@ -102,13 +108,22 @@ func main(){
     Bob.calculatePrivateKey()
     Bob.calculatePublicKey()
     let net2 = Network(existsInterceptor: true)
-    
-
-    print("Step 1: Mallory's Parameters")
-    //Mallory Parameters are Initializec in Create Interceptor
     net2.createInterceptor(interceptorName: "Mallory")
+
+    print("Alice Private (a): \(Alice.privateKey ?? BigUInt(0))")
+    let AlicePub = alice.getPublicHex()
+    print("Alice Public (A = G^a mod P): \(AlicePub ?? "0")")
+
+    let BobPub = Bob.getPublicHex()
+    print("Bob Private (b): \(Bob.privateKey ?? BigUInt(0))")
+    print("Bob Public (B = G^b mod P): \(BobPub ?? "0")")
     print("Mallory Private (m): \(net2.interceptor!.privateKey ?? BigUInt(0))")
     print("Mallory Public (M): \(net2.interceptor!.getPublicHex() ?? "0")")
+
+    
+    print("\n\nStep 1: Mallory's Infiltrate's Network")
+    //Mallory Parameters are Initializec in Create Interceptor
+    print("ATTACKER \(net2.interceptor?.name ?? "UNKNOWN") IS ACTIVE IN NETWORK ")
 
     print("\nStep 2: Compromised Key Exchange")
     print("Alice sending key to Bob...")
